@@ -1,36 +1,95 @@
-const test=require('node:test')
-const assert=require('node:assert/strict')
-const {analyze}=require('./dist/engine')
-const fs=require('node:fs')
-const {execFileSync}=require('node:child_process')
-test('alias, re-export, cycle, dynamic import and unrelated file',()=>{
- const a=new Map(Object.entries({'tsconfig.json':'{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}','src/a.ts':"import './b'",'src/b.ts':"export * from '@/a'",'b.spec.ts':"\nimport('./src/b')",'other.js':''}))
- const r=analyze(a,new Map(a).set('src/a.ts',''))
- assert.deepEqual(r.tests,['b.spec.ts'])
- assert.equal(r.impacts.length,2)
- assert.deepEqual(r.impacts[1].path.map(e=>e.line),[1,2])
- assert.equal(r.impacts[1].snapshot,'head')
-})
-test('added dependency via require',()=>{
- const a=new Map([['caller.js',"require('./util')"]])
- assert.equal(analyze(a,new Map(a).set('util.js','')).impacts[0].file,'caller.js')
-})
-test('committed deletion still reaches tests',t=>{
- const cwd=fs.mkdtempSync(require('node:path').join(process.env.PRLENS_TMP||require('node:os').tmpdir(),'git-'))
- const git=(...args)=>execFileSync('git',args,{cwd})
- git('init','-q')
- const commit=()=>git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture')
- fs.writeFileSync(cwd+'/a.ts','export {}')
- fs.writeFileSync(cwd+'/a.test.ts',"import './a'")
- git('add','.')
- commit()
- git('rm','a.ts')
- commit()
- execFileSync(process.execPath,[require.resolve('./dist/cli'),'HEAD~1'],{cwd})
- const r=JSON.parse(fs.readFileSync(cwd+'/report/impact.json'))
- assert.equal(r.changed[0].status,'deleted')
- assert.equal(r.impacts[0].snapshot,'base')
- assert.equal(r.warnings.length,1)
- assert.ok(fs.existsSync(cwd+'/report/index.html'))
-})
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { analyze } = require("./dist/engine");
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+test("alias, re-export, cycle, dynamic import and unrelated file", () => {
+  const a = new Map(
+    Object.entries({
+      "tsconfig.json": '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}',
+      "src/a.ts": "import './b'",
+      "src/b.ts": "export * from '@/a'",
+      "b.spec.ts": "\nimport('./src/b')",
+      "other.js": "",
+    }),
+  );
+  const r = analyze(a, new Map(a).set("src/a.ts", ""));
+  assert.deepEqual(r.tests, ["b.spec.ts"]);
+  assert.equal(r.impacts.length, 2);
+  assert.deepEqual(
+    r.impacts[1].path.map((e) => e.line),
+    [1, 2],
+  );
+  assert.equal(r.impacts[1].snapshot, "head");
+});
+test("added dependency via require", () => {
+  const a = new Map([["caller.js", "require('./util')"]]);
+  assert.equal(
+    analyze(a, new Map(a).set("util.js", "")).impacts[0].file,
+    "caller.js",
+  );
+});
+test("committed deletion still reaches tests", (t) => {
+  const cwd = fs.mkdtempSync(
+    require("node:path").join(
+      process.env.PRLENS_TMP || require("node:os").tmpdir(),
+      "git-",
+    ),
+  );
+  const git = (...args) => execFileSync("git", args, { cwd });
+  git("init", "-q");
+  const commit = () =>
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=test@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    );
+  fs.writeFileSync(cwd + "/a.ts", "export {}");
+  fs.writeFileSync(cwd + "/a.test.ts", "import './a'");
+  git("add", ".");
+  commit();
+  git("rm", "a.ts");
+  commit();
+  execFileSync(process.execPath, [require.resolve("./dist/cli"), "HEAD~1"], {
+    cwd,
+  });
+  const r = JSON.parse(fs.readFileSync(cwd + "/report/impact.json"));
+  assert.equal(r.changed[0].status, "deleted");
+  assert.equal(r.impacts[0].snapshot, "base");
+  assert.equal(r.warnings.length, 1);
+  assert.ok(fs.existsSync(cwd + "/report/index.html"));
+});
 
+test("head architecture keeps isolated files and both sides of cycles", () => {
+  const a = new Map([
+    ["one.js", "import './two'"],
+    ["two.js", "import './one'"],
+    ["empty.js", ""],
+  ]);
+  const r = analyze(a, a);
+  assert.equal(r.files.length, 3);
+  assert.equal(r.graph.length, 2);
+  assert.equal(r.impacts.length, 0);
+});
+test("report escapes hostile filenames and summary keeps them in code blocks", () => {
+  const { render, summary } = require("./dist/render");
+  const f = "</script><script>alert(1)</script>auth.ts";
+  const r = {
+    ...analyze(new Map(), new Map([[f, ""]])),
+    head: "demo",
+    base: "demo",
+  };
+  assert.ok(!render(r).includes(f));
+  assert.ok(summary(r).includes("    Sensitive filename: " + f));
+});
+test("deleted tests are never recommended", () => {
+  const a = new Map([
+    ["a.ts", ""],
+    ["a.spec.ts", "import './a'"],
+  ]);
+  assert.deepEqual(analyze(a, new Map()).tests, []);
+});
