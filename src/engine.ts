@@ -4,7 +4,7 @@ const p = path.posix;
 export type Tree = Map<string, string>;
 type Edge = { from: string; to: string; line: number; specifier: string };
 const isTest = (s: string) =>
-  /(^|\/)(__tests__|tests?)\/|\.(test|spec)\.[cm]?[jt]sx?$/i.test(s);
+  /(^|\/)(__tests__|tests?)\/|(^|[/.])(test|spec)\.[cm]?[jt]sx?$/i.test(s);
 
 function index(tree: Tree) {
   const files = new Map(
@@ -62,6 +62,17 @@ function index(tree: Tree) {
         const specifier = arg.text;
         let target = ts.resolveModuleName(specifier, file, options, host)
           .resolvedModule?.resolvedFileName;
+        if (
+          specifier.startsWith(".") &&
+          /\.[cm]?jsx?$/i.test(specifier) &&
+          target &&
+          /\.d\.[cm]?ts$/i.test(target) &&
+          !(ts.isImportDeclaration(n) && n.importClause?.isTypeOnly) &&
+          !(ts.isExportDeclaration(n) && n.isTypeOnly)
+        ) {
+          const runtime = p.resolve(p.dirname(file), specifier);
+          if (files.has(runtime)) target = runtime;
+        }
         if (!target && specifier.startsWith(".")) {
           const direct = p.resolve(p.dirname(file), specifier);
           if (files.has(direct)) target = direct;

@@ -1,6 +1,6 @@
 {
   "name": "prlens",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Trace the impact of pull requests through JavaScript and TypeScript imports",
   "main": "dist/engine.js",
   "scripts": {
@@ -10,7 +10,12 @@
     "prepack": "npm run build",
     "test:browser": "npm run demo && node browser.cjs"
   },
-  "keywords": [],
+  "keywords": [
+    "typescript",
+    "dependency-graph",
+    "code-review",
+    "github-actions"
+  ],
   "author": "",
   "license": "MIT",
   "type": "commonjs",
@@ -38,5 +43,10 @@
   "engines": {
     "node": ">=22"
   },
-  "repository": "github:praveen-tripathi0/prlens"
+  "repository": "github:praveen-tripathi0/prlens",
+  "homepage": "https://praveen-tripathi0.github.io/prlens/",
+  "bugs": {
+    "url": "https://github.com/praveen-tripathi0/prlens/issues"
+  },
+  "types": "dist/engine.d.ts"
 }
