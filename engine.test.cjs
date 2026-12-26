@@ -93,3 +93,18 @@ test("deleted tests are never recommended", () => {
   ]);
   assert.deepEqual(analyze(a, new Map()).tests, []);
 });
+test("tracks relative assets and resolves emitted imports to their source", () => {
+  const base = new Map([
+    ["tsconfig.json", '{"compilerOptions":{"rootDir":"src","outDir":"dist"}}'],
+    ["src/file.ts", "import './file.css'"],
+    ["src/file.css", ""],
+    ["file.test.cjs", "require('./dist/file')"],
+  ]);
+  const r = analyze(base, new Map(base).set("src/file.css", "body{}"));
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(r.tests, ["file.test.cjs"]);
+  assert.deepEqual(
+    r.impacts[1].path.map((e) => e.to),
+    ["src/file.css", "src/file.ts"],
+  );
+});

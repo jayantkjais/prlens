@@ -5,6 +5,7 @@
     "esModuleInterop": true,
     "strict": true,
     "outDir": "dist",
+    "rootDir": "src",
     "declaration": true,
     "jsx": "react-jsx",
     "skipLibCheck": true

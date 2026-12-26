@@ -55,8 +55,27 @@ function index(tree: Tree) {
         arg = n.arguments[0];
       if (arg && ts.isStringLiteralLike(arg)) {
         const specifier = arg.text;
-        const target = ts.resolveModuleName(specifier, file, options, host)
+        let target = ts.resolveModuleName(specifier, file, options, host)
           .resolvedModule?.resolvedFileName;
+        if (!target && specifier.startsWith(".")) {
+          const direct = p.resolve(p.dirname(file), specifier);
+          if (files.has(direct)) target = direct;
+          else if (
+            options.outDir &&
+            options.rootDir &&
+            direct.startsWith(options.outDir + "/") &&
+            !options.noEmit &&
+            !options.emitDeclarationOnly &&
+            !options.outFile
+          ) {
+            const sourcePath = p.join(
+              options.rootDir,
+              p.relative(options.outDir, direct),
+            );
+            target = ts.resolveModuleName(sourcePath, file, options, host)
+              .resolvedModule?.resolvedFileName;
+          }
+        }
         const line =
           source.getLineAndCharacterOfPosition(arg.getStart(source)).line + 1;
         const from = p.relative("/repo", file);
@@ -144,6 +163,12 @@ export function analyze(base: Tree, head: Tree) {
     reasons,
     warnings,
     graph,
-    files: [...head.keys()].filter((f) => /\.[cm]?[jt]sx?$/i.test(f)),
+    files: [
+      ...new Set(
+        [...head.keys()]
+          .filter((f) => /\.[cm]?[jt]sx?$/i.test(f))
+          .concat(graph.map((e) => e.to)),
+      ),
+    ],
   };
 }

@@ -42,3 +42,4 @@ Review flags use sensitive filename keywords, deletions, unresolved relative imp
 Static JS and TS imports, re-exports, literal dynamic imports and require calls. Type-only edges count. Uses one root tsconfig and tracked files. External config presets, nested projects, installed packages, computed paths and runtime wiring may be unsupported or missed. Only unresolved relative imports are flagged. The CLI holds both snapshots in memory with a 256 MiB Git output limit per command.
 
 MIT license.
+Tracked relative assets are included as graph endpoints. For missing relative imports under an explicit TypeScript outDir, PRLens infers source paths from rootDir when both are configured. This mapping assumes a standard compiler layout.
