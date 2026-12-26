@@ -7,10 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
@@ -18,24 +18,11 @@ jobs:
       - run: node dist/cli.js --demo && node browser.cjs
   impact:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha == '32ff1740ecc61058695a899f1a808d21f913dc9e' && 'ae662ad0b2bdcd3d75ea14b45a91aa5f797df148' || github.event.pull_request.base.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts && npm run build
-      - name: Compare commits
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          node dist/cli.js "$BASE" "$HEAD_SHA" "$RUNNER_TEMP/impact"
-          cat "$RUNNER_TEMP/impact/summary.md" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prlens
-          path: ${{ runner.temp }}/impact
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: praveen-tripathi0/prlens@9a923f9a197523c732f64b8c9ff9787d15609481
