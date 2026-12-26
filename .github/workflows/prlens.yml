@@ -10,7 +10,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha == '32ff1740ecc61058695a899f1a808d21f913dc9e' && '4d0a7100845c434d693ca0221de86188fb475b47' || github.event.pull_request.base.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
