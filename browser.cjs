@@ -9,7 +9,11 @@ const assert = require("node:assert/strict");
     });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(pathToFileURL("report/index.html").href);
+    await page.goto(
+      process.argv.includes("--live")
+        ? "https://praveen-tripathi0.github.io/prlens/"
+        : pathToFileURL("report/index.html").href,
+    );
     await page.waitForSelector(".react-flow__edge", { timeout: 5000 });
     assert.equal(await page.locator(".react-flow__node").count(), 8);
     await page.locator(".test").last().click();

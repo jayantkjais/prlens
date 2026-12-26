@@ -1,0 +1,39 @@
+name: Weekly project health
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node dist/cli.js --demo && node browser.cjs
+      - name: Check hosted demo
+        run: node browser.cjs --live
+      - name: Record aggregate project activity
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Project activity on $(date -u +%F)"
+            echo "Counts are cumulative snapshots. Downloads can include automation and repeat visits."
+            echo
+            gh api "repos/$GITHUB_REPOSITORY" --jq '"- Stars: \(.stargazers_count) · Forks: \(.forks_count)"'
+            gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[] | "- \(.name) downloads: \(.download_count)"'
+            gh pr list --state merged --limit 1000 --json author --jq '[.[].author.login | select(. != "praveen-tripathi0" and . != null and (endswith("[bot]")|not))] | unique | "- Other authors among the last 1,000 merged PRs: \(length)"'
+          } >> "$GITHUB_STEP_SUMMARY"
