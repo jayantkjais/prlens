@@ -1,0 +1,35 @@
+name: PRLens impact report
+description: Trace downstream JS and TS imports and suggest tests for a pull request.
+inputs:
+  base:
+    description: Base commit
+    default: ${{ github.event.pull_request.base.sha }}
+  head:
+    description: Head commit
+    default: ${{ github.event.pull_request.head.sha }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22
+        package-manager-cache: false
+    - name: Build trusted analyzer and trace imports
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        HEAD_SHA: ${{ inputs.head }}
+      run: |
+        set -euo pipefail
+        (
+          cd "$GITHUB_ACTION_PATH"
+          npm ci --ignore-scripts
+          npm run build
+        )
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "$BASE" "$HEAD_SHA" "$RUNNER_TEMP/prlens"
+        cat "$RUNNER_TEMP/prlens/summary.md" >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v6
+      with:
+        name: prlens-impact
+        path: ${{ runner.temp }}/prlens
+        if-no-files-found: error
