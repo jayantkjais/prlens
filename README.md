@@ -2,6 +2,20 @@
 
 Trace a pull request through JavaScript and TypeScript imports. Open a standalone React Flow report with the changed files, downstream modules, suggested tests and source lines behind each finding.
 
+**[Try the interactive demo](https://praveen-tripathi0.github.io/prlens/)** · [Install the Action](#add-prlens-to-your-repository) · [Share a review experience](https://github.com/praveen-tripathi0/prlens/issues/new?template=feedback.md)
+
+Select **orders.test.ts** to follow four import steps back to **auth.ts**. The demo uses synthetic data.
+
+### Run once on your branch
+
+From a Git checkout with Node 22+, npm and both revisions available, run the released CLI without a global install.
+
+```sh
+npm exec --yes --package=https://github.com/praveen-tripathi0/prlens/releases/download/v0.2.0/prlens-0.2.0.tgz -- prlens origin/main HEAD
+```
+
+Open `report/index.html`. Choose a different base if your default branch is not main. The CLI reads committed files and writes local reports. No repository contents are uploaded by PRLens.
+
 [![PRLens checks](https://github.com/praveen-tripathi0/prlens/actions/workflows/prlens.yml/badge.svg?event=pull_request)](https://github.com/praveen-tripathi0/prlens/actions/workflows/prlens.yml) · [Release downloads](https://github.com/praveen-tripathi0/prlens/releases) · [Compatibility](COMPATIBILITY.md) · [Contribute](CONTRIBUTING.md)
 
 ![Sample authentication change with a test selected in the impact graph](demo.png)
@@ -65,4 +79,5 @@ Static JS and TS imports, re-exports, literal dynamic imports and require calls.
 
 MIT license.
 Tracked relative assets are included as graph endpoints. For missing relative imports under an explicit TypeScript outDir, PRLens infers source paths from rootDir when both are configured. This mapping assumes a standard compiler layout.
+
 
