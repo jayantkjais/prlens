@@ -124,3 +124,18 @@ test("missing shared tsconfig warns but preserves local paths", () => {
     1,
   );
 });
+test("explicit JS imports prefer the tracked runtime file over a declaration sibling", () => {
+  const a = new Map([
+    ["index.js", ""],
+    ["index.d.ts", ""],
+    ["test.js", "import './index.js'"],
+    ["types.ts", "import type {X} from './index.js'"],
+  ]);
+  const r = analyze(a, new Map(a).set("index.js", "export {}"));
+  assert.deepEqual(r.tests, ["test.js"]);
+  assert.deepEqual(
+    r.impacts.map((i) => i.file),
+    ["test.js"],
+  );
+  assert.equal(r.graph.find((e) => e.from === "types.ts").to, "index.d.ts");
+});

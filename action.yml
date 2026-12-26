@@ -1,4 +1,8 @@
 name: PRLens impact report
+author: PRLens contributors
+branding:
+  icon: git-pull-request
+  color: blue
 description: Trace downstream JS and TS imports and suggest tests for a pull request.
 inputs:
   base:
@@ -33,3 +37,4 @@ runs:
         name: prlens-impact
         path: ${{ runner.temp }}/prlens
         if-no-files-found: error
+
