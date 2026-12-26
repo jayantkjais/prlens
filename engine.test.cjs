@@ -108,3 +108,19 @@ test("tracks relative assets and resolves emitted imports to their source", () =
     ["src/file.css", "src/file.ts"],
   );
 });
+test("missing shared tsconfig warns but preserves local paths", () => {
+  const a = new Map([
+    [
+      "tsconfig.json",
+      '{"extends":"@example/tsconfig","compilerOptions":{"paths":{"@/*":["./src/*"]}}}',
+    ],
+    ["src/a.ts", ""],
+    ["caller.ts", "import '@/a'"],
+  ]);
+  const r = analyze(a, new Map(a).set("src/a.ts", "export {}"));
+  assert.equal(r.impacts[0].file, "caller.ts");
+  assert.equal(
+    r.reasons.filter((s) => s.includes("Partial TypeScript")).length,
+    1,
+  );
+});

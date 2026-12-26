@@ -21,14 +21,19 @@ function index(tree: Tree) {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     allowJs: true,
   };
+  const configNotes: string[] = [];
   const config = files.get("/repo/tsconfig.json");
   if (config !== undefined) {
     const parsed = ts.parseConfigFileTextToJson("/repo/tsconfig.json", config);
     if (parsed.error) throw Error("Invalid tsconfig.json");
     const result = ts.parseJsonConfigFileContent(parsed.config, host, "/repo");
-    const errors = result.errors.filter(
-      (e) => ![18002, 18003].includes(e.code),
-    );
+    const errors = result.errors.filter((e) => {
+      if (e.code === 6053) {
+        configNotes.push(ts.flattenDiagnosticMessageText(e.messageText, " "));
+        return false;
+      }
+      return ![18002, 18003].includes(e.code);
+    });
     if (errors.length)
       throw Error(
         errors
@@ -90,7 +95,7 @@ function index(tree: Tree) {
     }
     visit(source);
   }
-  return { reverse, unresolved };
+  return { reverse, unresolved, configNotes };
 }
 
 export function analyze(base: Tree, head: Tree) {
@@ -112,11 +117,13 @@ export function analyze(base: Tree, head: Tree) {
     { file: string; test: boolean; snapshot: string; path: Edge[] }
   >();
   const warnings: string[] = [];
+  const notes = new Set<string>();
   for (const [snapshot, tree] of [
     ["head", head],
     ["base", base],
   ] as const) {
-    const { reverse, unresolved } = index(tree);
+    const { reverse, unresolved, configNotes } = index(tree);
+    for (const note of configNotes) notes.add(note);
     if (snapshot === "head") {
       warnings.push(...unresolved);
       for (const group of reverse.values()) graph.push(...group);
@@ -154,6 +161,12 @@ export function analyze(base: Tree, head: Tree) {
       reasons.push("Sensitive filename: " + f);
   if (changed.some((c) => c.status === "deleted"))
     reasons.push("Files removed");
+  for (const note of notes)
+    reasons.push(
+      "Partial TypeScript configuration. " +
+        note +
+        " Some dependencies may be missing.",
+    );
   if (warnings.length) reasons.push("Unresolved relative imports");
   if (impacts.length >= 10) reasons.push("At least 10 affected files");
   return {
