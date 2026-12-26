@@ -1,0 +1,22 @@
+{
+  "name": "prlens",
+  "version": "0.1.0",
+  "description": "",
+  "main": "dist/engine.js",
+  "scripts": {
+    "test": "npm run build && node --test test.cjs",
+    "build": "tsc",
+    "demo": "npm run build && node dist/cli.js --demo"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "5.9"
+  },
+  "bin": {
+    "prlens": "dist/cli.js"
+  }
+}
