@@ -2,6 +2,34 @@
 
 Trace a pull request through JavaScript and TypeScript imports. Open a standalone React Flow report with the changed files, downstream modules, suggested tests and source lines behind each finding.
 
+[![PRLens checks](https://github.com/praveen-tripathi0/prlens/actions/workflows/prlens.yml/badge.svg?event=pull_request)](https://github.com/praveen-tripathi0/prlens/actions/workflows/prlens.yml) · [Release downloads](https://github.com/praveen-tripathi0/prlens/releases) · [Compatibility](COMPATIBILITY.md) · [Contribute](CONTRIBUTING.md)
+
+![Sample authentication change with a test selected in the impact graph](demo.png)
+
+## Add PRLens to your repository
+
+Save this as `.github/workflows/prlens.yml`. Open a pull request and look under **Actions → PRLens → Summary**. Download the **prlens-impact** artifact, unzip it and open index.html locally. The read-only job analyzes Git objects without installing or running the target project.
+
+```yaml
+name: PRLens
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: praveen-tripathi0/prlens@9a923f9a197523c732f64b8c9ff9787d15609481
+```
+
+The pinned action builds its own dependencies on the runner. The CLI can run offline after installation. No API keys are needed. To report a missed path, [open an analysis issue](https://github.com/praveen-tripathi0/prlens/issues/new?template=analysis.md).
+
 ## Try the demo
 
 Use Node 22 or later and Git. From this repository run
@@ -18,12 +46,6 @@ Run `npm run build` here. From any target checkout with both commits and their h
     node /absolute/path/to/prlens/dist/cli.js origin/main HEAD report
 
 PRLens compares the merge base with the committed head. It ignores working tree edits. The output folder receives index.html, impact.json and summary.md, replacing prior reports. These include internal file paths and import names. Share them only with authorized reviewers.
-
-## GitHub Actions
-
-The workflow in .github/workflows/prlens.yml builds the base revision of PRLens and analyzes the PR without executing the submitted code. The first PR uses a pinned build because the initial base contains only a README. Open the workflow run for the review summary and download the prlens artifact for the interactive report.
-
-For a different repository, package the CLI with `npm pack` and install the tarball in a trusted tools directory. With full checkout history, run the installed prlens command with the base and head SHAs as arguments. Use the generated summary.md in the job summary. The included workflow assumes this repository's source layout.
 
 ## Reading evidence
 
@@ -43,3 +65,4 @@ Static JS and TS imports, re-exports, literal dynamic imports and require calls.
 
 MIT license.
 Tracked relative assets are included as graph endpoints. For missing relative imports under an explicit TypeScript outDir, PRLens infers source paths from rootDir when both are configured. This mapping assumes a standard compiler layout.
+
